@@ -138,7 +138,9 @@ with left:
         st.warning(st.session_state.pop("last_error"))
 
 with right:
-    tab_list, tab_export, tab_import = st.tabs(["📋 Pièces posées", "💾 Export / Import", "📊 Inventaire"])
+    tab_list, tab_export, tab_import, tab_inventory = st.tabs(
+        ["📋 Pièces posées", "💾 Export", "📥 Import", "📊 Inventaire"]
+    )
 
     with tab_list:
         if st.session_state.model:
@@ -183,6 +185,20 @@ with right:
                 st.rerun()
             except Exception as exc:
                 st.error(f"Fichier invalide : {exc}")
+
+    with tab_inventory:
+        parts = parts_list(st.session_state.model)
+        if parts:
+            st.dataframe(pd.DataFrame(parts), use_container_width=True, hide_index=True)
+            total_parts = sum(p["Quantité"] for p in parts)
+            st.caption(
+                f"🧱 {total_parts} pièce(s) au total — {len(parts)} référence(s) différente(s)."
+            )
+        else:
+            st.info(
+                "Aucune pièce pour le moment. L'inventaire se remplit "
+                "au fur et à mesure de votre construction."
+            )
 
 st.divider()
 total = len(st.session_state.model)
