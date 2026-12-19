@@ -83,3 +83,47 @@ def test_parts_list():
     parts = parts_list(model)
     assert {"Pièce": "Brique 1x1", "Couleur": "Rouge", "Quantité": 2} in parts
     assert {"Pièce": "Brique 1x1", "Couleur": "Bleu", "Quantité": 1} in parts
+
+
+def test_parts_list_empty():
+    assert parts_list([]) == []
+
+
+def test_add_piece_overwrite():
+    model = []
+    add_piece(model, "Brique 2x2", "Rouge", 0, 0, 0)
+    add_piece(model, "Brique 1x1", "Bleu", 5, 5, 0)
+    # sans overwrite : refusé car chevauchement
+    assert add_piece(model, "Brique 1x1", "Vert", 1, 1, 0) is None
+    assert len(model) == 2
+    # avec overwrite : remplace la brique 2x2
+    p = add_piece(model, "Brique 1x1", "Vert", 1, 1, 0, overwrite=True)
+    assert p is not None and len(model) == 2
+    assert all(not (p2.type == "Brique 2x2") for p2 in model)
+
+
+def test_from_json_defaults():
+    text = json.dumps(
+        {"pieces": [{"type": "Brique 1x2", "color": "Rouge", "x": 3, "y": 4}]}
+    )
+    model = from_json(text)
+    assert len(model) == 1
+    p = model[0]
+    assert p.id and p.layer == 0 and p.rot == 0
+
+
+def test_remove_at_wrong_layer():
+    model = []
+    add_piece(model, "Brique 1x1", "Rouge", 2, 2, 0)
+    assert remove_at(model, 2, 2, 1) is None
+    assert len(model) == 1
+
+
+def test_fits_negative_and_edges():
+    model = []
+    assert fits(model, "Brique 1x1", 0, -1, 0, 0, GRID_W, GRID_H) is False
+    assert fits(model, "Brique 1x1", 0, 0, -1, 0, GRID_W, GRID_H) is False
+    assert fits(model, "Brique 1x1", 0, GRID_W - 1, GRID_H - 1, 0, GRID_W, GRID_H) is True
+    # rotation 90 d'une 1x4 en bord de grille
+    assert fits(model, "Brique 1x4", 90, GRID_W - 4, 0, 0, GRID_W, GRID_H) is True
+    assert fits(model, "Brique 1x4", 90, GRID_W - 3, 0, 0, GRID_W, GRID_H) is False
